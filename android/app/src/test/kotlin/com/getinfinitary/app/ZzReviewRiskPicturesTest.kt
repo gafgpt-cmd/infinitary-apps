@@ -42,10 +42,10 @@ class ZzReviewRiskPicturesTest : PhoneScreenFixture() {
         return JsonObject(row + ("delivery" to facts) + ("waitingCardId" to JsonNull))
     }
 
-    private fun record(name: String, risk: String?, file: String) {
+    private fun record(name: String, risk: String?, file: String, dark: Boolean = false) {
         val task = row(name, risk)
         val board = JsonObject(taskList["readings"].list.single { it["name"].text == "one project" }["board"]!!.jsonObject + ("tasks" to JsonArray(listOf(task))))
-        inReach(StandInComputer(mapOf(PhoneRequest.`board`.raw to board, PhoneRequest.`detail`.raw to task)))
+        inReach(StandInComputer(mapOf(PhoneRequest.`board`.raw to board, PhoneRequest.`detail`.raw to task)), dark = dark)
         compose.onNodeWithTag("tab-tasks").performClick()
         compose.onNodeWithTag("task-${task["id"].text}").performClick()
         compose.onNodeWithTag("task-record").assertIsDisplayed()
@@ -89,6 +89,5 @@ class ZzReviewRiskPicturesTest : PhoneScreenFixture() {
     @Test @Config(qualifiers = "+ja") fun summary_review_low_ja() = summary("done and answered", null, "summary-review-low-ja")
     @Test @Config(qualifiers = "+ja") fun summary_review_medium_ja() = summary("done and answered", "medium", "summary-review-medium-ja")
     @Test @Config(qualifiers = "+ja") fun record_review_high_ja() = record("a review blocked", "high", "record-review-high-ja")
-    @Test @Config(qualifiers = "+fr") fun summary_review_low_fr_dark() = summary("done and answered", null, "summary-review-low-fr-dark", dark = true)
-    @Test @Config(qualifiers = "+fr") fun summary_review_medium_fr_dark() = summary("done and answered", "medium", "summary-review-medium-fr-dark", dark = true)
+    @Test @Config(qualifiers = "+fr-night") fun record_review_high_fr_dark() = record("a review blocked", "high", "record-review-high-fr-dark", dark = true)
 }
