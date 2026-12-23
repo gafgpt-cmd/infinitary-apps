@@ -6716,6 +6716,12 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
   function currentLanguage() {
     return language;
   }
+  const listeners = /* @__PURE__ */ new Set();
+  function setCurrentLanguage(tag) {
+    if (tag === language) return;
+    language = tag;
+    for (const listener of listeners) listener(tag);
+  }
   function inLanguage(tag, word) {
     const spoken = language;
     language = tag;
@@ -324951,12 +324957,12 @@ ${FRAME_KEYBOARD_SCRIPT}
     }
     /** One read's run, held value and invalidations, handed to every reader joined to it. */
     open(readName, entry2, args, grant, closed) {
-      const listeners = /* @__PURE__ */ new Set();
+      const listeners2 = /* @__PURE__ */ new Set();
       const wholeReaders = /* @__PURE__ */ new Set();
       const { narrows } = entry2;
       const readArgs = () => narrows && wholeReaders.size === 0 ? narrows.args : args;
       const each = (send) => {
-        for (const listener of [...listeners]) {
+        for (const listener of [...listeners2]) {
           try {
             send(listener);
           } catch (caught) {
@@ -325141,8 +325147,8 @@ ${FRAME_KEYBOARD_SCRIPT}
             onValue: (value) => subscriber.onValue(value),
             onError: (error2) => subscriber.onError(error2)
           };
-          const first = listeners.size === 0;
-          listeners.add(listener);
+          const first = listeners2.size === 0;
+          listeners2.add(listener);
           if (narrows && !asksLess) {
             wholeReaders.add(listener);
             if (!first && inFlight && inFlightLesser) dirty = true;
@@ -325153,7 +325159,7 @@ ${FRAME_KEYBOARD_SCRIPT}
           } else if (hasValue) {
             const joined = epoch;
             queueMicrotask(() => {
-              if (disposed || !listeners.has(listener) || epoch !== joined) return;
+              if (disposed || !listeners2.has(listener) || epoch !== joined) return;
               listener.onValue(this.api.present?.(readName, current, grant) ?? current);
             });
           } else if (!inFlight) {
@@ -325161,7 +325167,7 @@ ${FRAME_KEYBOARD_SCRIPT}
           }
           return () => {
             wholeReaders.delete(listener);
-            if (listeners.delete(listener) && listeners.size === 0) stop();
+            if (listeners2.delete(listener) && listeners2.size === 0) stop();
           };
         }
       };
@@ -327068,7 +327074,7 @@ ${autoHeight ? PANEL_AUTO_HEIGHT_STYLE : PANEL_FILL_STYLE}`;
   }
   const minimizedRowId = (cardId) => `minimized-card:${cardId}`;
   function phoneReads(ask2) {
-    const listeners = /* @__PURE__ */ new Map();
+    const listeners2 = /* @__PURE__ */ new Map();
     const resyncs = /* @__PURE__ */ new Set();
     function onResync(listener) {
       resyncs.add(listener);
@@ -327077,10 +327083,10 @@ ${autoHeight ? PANEL_AUTO_HEIGHT_STYLE : PANEL_FILL_STYLE}`;
       };
     }
     function listen(channel, listener) {
-      let set = listeners.get(channel);
+      let set = listeners2.get(channel);
       if (!set) {
         set = /* @__PURE__ */ new Set();
-        listeners.set(channel, set);
+        listeners2.set(channel, set);
       }
       set.add(listener);
       return () => {
@@ -327157,7 +327163,7 @@ ${autoHeight ? PANEL_AUTO_HEIGHT_STYLE : PANEL_FILL_STYLE}`;
       executor: new ReadExecutor(readApi),
       listen,
       push(channel, payload) {
-        for (const listener of [...listeners.get(channel) ?? []]) listener(payload);
+        for (const listener of [...listeners2.get(channel) ?? []]) listener(payload);
       },
       resync() {
         for (const listener of [...resyncs]) listener();
@@ -327787,6 +327793,7 @@ svg { ${pinned} }
   });
   window.phonePanel = {
     async mount(value) {
+      setCurrentLanguage(value.language ?? "en");
       input = value;
       changes = phonePanelChanges(value.panel, tapped, ask);
       focusedProjectId = value.focusedProjectId ?? null;
