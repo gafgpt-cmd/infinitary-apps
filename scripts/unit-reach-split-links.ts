@@ -454,6 +454,7 @@ export const SPLIT_OWNER_DEPENDENCIES: ReadonlyArray<ContractDependency> = [
       "src/core/core.boot.test.ts",
       "src/core/core.capture.test.ts",
       "src/core/helper/antigravityMovedReport.test.ts",
+      "src/core/helper/modelCheckOrders.integration.test.ts",
       "src/core/knowledge/knowledgeThere.test.ts",
       "src/core/orchestrator/automaticSignInWait.integration.test.ts",
       "src/core/orchestrator/reviewCopy.bounded.test.ts",
