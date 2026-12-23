@@ -4247,6 +4247,8 @@ phoneWorkStateWorking
 phoneWorkspaceShow		
 phoneWorkspaceTabs		
 placeAs	user	
+placeChose	computer	
+placeChoseBeside	computer,task	
 placeDirectedAwayWait	computer,direction	
 placeDirectedChose	computer,direction	
 placeDirectedHoldWait	computer,direction	
@@ -4267,6 +4269,8 @@ placeOn	computer
 placeOnOther		
 placeOther		
 placePickedAwayWait	computer	
+placePickedChose	computer	
+placePickedChoseBy	computer,model	
 placePickedRoomWait	computer	
 placePremiumModelWait	model	
 placeRunningAs	user	
