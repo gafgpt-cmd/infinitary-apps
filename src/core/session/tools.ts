@@ -49,6 +49,7 @@ import type { CardRefusal, CardRefusalReason } from "../storage/taskRecords";
 import type { TaskQueryInput, TaskQueryProject, TaskQueryRow } from "../tasks/taskQuery";
 import type { ReportDeclaration } from "../tasks/taskTurns";
 import type { WebReadInput } from "../web/publicPage";
+import type { PersistentAsk, PersistentSelection } from "./session";
 
 /**
  * One tool spec for every seat and both runtimes (primitives P7). A tool is
@@ -388,6 +389,14 @@ export type CrewmateToolDelegate = {
     selection: SpeedSelection,
   ) => void;
   requestedSpeed?: (model: { provider: string; id: string }) => CrewSpeed | Promise<CrewSpeed>;
+  /** The task's Persistent reasoning, read from the home before each request (`SessionSpec.persistent`). */
+  persistent?: (
+    model: { provider: string; id: string },
+  ) => PersistentAsk | Promise<PersistentAsk>;
+  onPersistent?: (
+    model: { provider: string; id: string; name?: string },
+    selection: PersistentSelection,
+  ) => void;
   /**
    * Its provider's own search with the coding set: false takes it away, and
    * a function is asked before each Claude WebSearch here; a computer that

@@ -7042,6 +7042,7 @@ public enum PhoneMessages {
     public static func `settingsReasoningMinimal`() -> String { PhoneWords.format("settingsReasoningMinimal", []) }
     public static func `settingsReasoningModelsOwn`() -> String { PhoneWords.format("settingsReasoningModelsOwn", []) }
     public static func `settingsReasoningNone`() -> String { PhoneWords.format("settingsReasoningNone", []) }
+    public static func `settingsReasoningPersistent`() -> String { PhoneWords.format("settingsReasoningPersistent", []) }
     public static func `settingsReasoningSaveFailed`() -> String { PhoneWords.format("settingsReasoningSaveFailed", []) }
     public static func `settingsReasoningSavedUnavailable`(`reasoning`: String) -> String { PhoneWords.format("settingsReasoningSavedUnavailable", [`reasoning`]) }
     public static func `settingsReasoningUnavailable`() -> String { PhoneWords.format("settingsReasoningUnavailable", []) }
@@ -15806,6 +15807,7 @@ extension PhoneWords {
         "settingsReasoningMinimal": [],
         "settingsReasoningModelsOwn": [],
         "settingsReasoningNone": [],
+        "settingsReasoningPersistent": [],
         "settingsReasoningSaveFailed": [],
         "settingsReasoningSavedUnavailable": ["reasoning"],
         "settingsReasoningUnavailable": [],
