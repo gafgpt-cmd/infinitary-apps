@@ -1315,7 +1315,6 @@ export function createCoreDispatcher(options: CoreDispatcherOptions): CoreDispat
       emit("inf:models:changed", { ok: true });
       return services.slots.view();
     },
-
     "inf:models:reasoning:persistent:set": (key, slot) => {
       services.slots.setReasoning(key, slot, "persistent");
       emit("inf:models:changed", { ok: true });
