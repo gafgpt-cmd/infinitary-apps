@@ -783,6 +783,8 @@ public enum PhoneMessages {
     public static func `cardBrowserUnansweredWorking`(`site`: String) -> String { PhoneWords.format("cardBrowserUnansweredWorking", [`site`]) }
     public static func `cardBrowserWord`() -> String { PhoneWords.format("cardBrowserWord", []) }
     public static func `cardCaptainStepsLead`() -> String { PhoneWords.format("cardCaptainStepsLead", []) }
+    public static func `cardCarefulConfirm`(`handle`: String) -> String { PhoneWords.format("cardCarefulConfirm", [`handle`]) }
+    public static func `cardCarefulConfirmYes`() -> String { PhoneWords.format("cardCarefulConfirmYes", []) }
     public static func `cardCarriedNotes`(`count`: Int) -> String { PhoneWords.format("cardCarriedNotes", [`count`]) }
     public static func `cardCarriedPictures`(`count`: Int) -> String { PhoneWords.format("cardCarriedPictures", [`count`]) }
     public static func `cardCarriedWithChoice`(`count`: Int, `items`: String) -> String { PhoneWords.format("cardCarriedWithChoice", [`count`, `items`]) }
@@ -1247,6 +1249,9 @@ public enum PhoneMessages {
     public static func `cardStandingStripNote`() -> String { PhoneWords.format("cardStandingStripNote", []) }
     public static func `cardStandingYes`() -> String { PhoneWords.format("cardStandingYes", []) }
     public static func `cardTabStripLabel`() -> String { PhoneWords.format("cardTabStripLabel", []) }
+    public static func `cardTheirMergeRequest`(`handle`: String) -> String { PhoneWords.format("cardTheirMergeRequest", [`handle`]) }
+    public static func `cardTheirPullRequest`(`handle`: String) -> String { PhoneWords.format("cardTheirPullRequest", [`handle`]) }
+    public static func `cardTheirRest`(`handle`: String, `host`: String) -> String { PhoneWords.format("cardTheirRest", [`handle`, `host`]) }
     public static func `cardThreadAddFiles`() -> String { PhoneWords.format("cardThreadAddFiles", []) }
     public static func `cardThreadCard`() -> String { PhoneWords.format("cardThreadCard", []) }
     public static func `cardThreadCardUpdated`() -> String { PhoneWords.format("cardThreadCardUpdated", []) }
@@ -7888,6 +7893,7 @@ public enum PhoneMessages {
     public static func `settleApprovalWaitsOnSomeOwners`(`owners`: String, `who`: String) -> String { PhoneWords.format("settleApprovalWaitsOnSomeOwners", [`owners`, `who`]) }
     public static func `settleBranchOpenElsewhere`() -> String { PhoneWords.format("settleBranchOpenElsewhere", []) }
     public static func `settleCannotMerge`(`problem`: String) -> String { PhoneWords.format("settleCannotMerge", [`problem`]) }
+    public static func `settleCareAuthorRecordRest`(`handle`: String) -> String { PhoneWords.format("settleCareAuthorRecordRest", [`handle`]) }
     public static func `settleChangeDraft`() -> String { PhoneWords.format("settleChangeDraft", []) }
     public static func `settleChangeDraftAgain`() -> String { PhoneWords.format("settleChangeDraftAgain", []) }
     public static func `settleChangeDraftUnanswered`() -> String { PhoneWords.format("settleChangeDraftUnanswered", []) }
@@ -7907,6 +7913,9 @@ public enum PhoneMessages {
     public static func `settleMergingChange`(`change`: String) -> String { PhoneWords.format("settleMergingChange", [`change`]) }
     public static func `settleMergingChangeAfterTurn`(`change`: String) -> String { PhoneWords.format("settleMergingChangeAfterTurn", [`change`]) }
     public static func `settleProjectAddressChanged`() -> String { PhoneWords.format("settleProjectAddressChanged", []) }
+    public static func `settleReviewAuthorEarlierRest`(`handle`: String, `offered`: String, `version`: String) -> String { PhoneWords.format("settleReviewAuthorEarlierRest", [`handle`, `offered`, `version`]) }
+    public static func `settleReviewAuthorRecordRest`(`handle`: String, `live`: String, `total`: String, `verdict`: String, `version`: String) -> String { PhoneWords.format("settleReviewAuthorRecordRest", [`handle`, `live`, `total`, `verdict`, `version`]) }
+    public static func `settleReviewNoneRecorded`() -> String { PhoneWords.format("settleReviewNoneRecorded", []) }
     public static func `shareAddYourName`() -> String { PhoneWords.format("shareAddYourName", []) }
     public static func `shareAuthorNote`(`name`: String) -> String { PhoneWords.format("shareAuthorNote", [`name`]) }
     public static func `shareCancel`() -> String { PhoneWords.format("shareCancel", []) }
@@ -9547,6 +9556,8 @@ extension PhoneWords {
         "cardBrowserUnansweredWorking": ["site"],
         "cardBrowserWord": [],
         "cardCaptainStepsLead": [],
+        "cardCarefulConfirm": ["handle"],
+        "cardCarefulConfirmYes": [],
         "cardCarriedNotes": ["count"],
         "cardCarriedPictures": ["count"],
         "cardCarriedWithChoice": ["count", "items"],
@@ -10011,6 +10022,9 @@ extension PhoneWords {
         "cardStandingStripNote": [],
         "cardStandingYes": [],
         "cardTabStripLabel": [],
+        "cardTheirMergeRequest": ["handle"],
+        "cardTheirPullRequest": ["handle"],
+        "cardTheirRest": ["handle", "host"],
         "cardThreadAddFiles": [],
         "cardThreadCard": [],
         "cardThreadCardUpdated": [],
@@ -16652,6 +16666,7 @@ extension PhoneWords {
         "settleApprovalWaitsOnSomeOwners": ["owners", "who"],
         "settleBranchOpenElsewhere": [],
         "settleCannotMerge": ["problem"],
+        "settleCareAuthorRecordRest": ["handle"],
         "settleChangeDraft": [],
         "settleChangeDraftAgain": [],
         "settleChangeDraftUnanswered": [],
@@ -16671,6 +16686,9 @@ extension PhoneWords {
         "settleMergingChange": ["change"],
         "settleMergingChangeAfterTurn": ["change"],
         "settleProjectAddressChanged": [],
+        "settleReviewAuthorEarlierRest": ["handle", "offered", "version"],
+        "settleReviewAuthorRecordRest": ["handle", "live", "total", "verdict", "version"],
+        "settleReviewNoneRecorded": [],
         "shareAddYourName": [],
         "shareAuthorNote": ["name"],
         "shareCancel": [],
