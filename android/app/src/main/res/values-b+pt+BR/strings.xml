@@ -9428,9 +9428,9 @@
     <string name="taskChecksWaitingForBatch">aguardando seu lote</string>
     <string name="taskChecksWaitingInQueue">aguardando na fila do seu CI</string>
     <plurals name="taskChecksWaitingInQueueCount">
-        <item quantity="one">aguardando na fila do seu CI: %1$s</item>
-        <item quantity="many">aguardando na fila do seu CI: %1$s</item>
-        <item quantity="other">aguardando na fila do seu CI: %1$s</item>
+        <item quantity="one">%1$s aguardando na fila do seu CI</item>
+        <item quantity="many">%1$s aguardando na fila do seu CI</item>
+        <item quantity="other">%1$s aguardando na fila do seu CI</item>
     </plurals>
     <string name="taskChecksWaitingToStart">aguardando início</string>
     <plurals name="taskChecksWaitingToStartCount">
