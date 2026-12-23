@@ -33,6 +33,7 @@
     "many": "{count} anulowane",
     "other": "{count} anulowane"
   },
+  "taskChecksCannotReadAll": "nie można odczytać wszystkich kontroli",
   "taskChecksDidNotStart": "nie uruchomiła się",
   "taskChecksDidNotStartCount": {
     "plural": "count",

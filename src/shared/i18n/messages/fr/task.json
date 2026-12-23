@@ -31,6 +31,7 @@
     "many": "annulé : {count}",
     "other": "annulé : {count}"
   },
+  "taskChecksCannotReadAll": "impossible de lire toutes les vérifications",
   "taskChecksDidNotStart": "non démarrée",
   "taskChecksDidNotStartCount": {
     "plural": "count",
