@@ -629,6 +629,7 @@ export const SPLIT_OWNER_DEPENDENCIES: ReadonlyArray<ContractDependency> = [
       "src/core/connection/integrationUseOnCompatibility.test.ts",
       "src/core/connection/integrationXCompatibility.test.ts",
       "src/core/connection/languageChoice.test.ts",
+      "src/core/connection/liveVoiceCatalogCompatibility.test.ts",
       "src/core/connection/liveVoiceSourcesCompatibility.test.ts",
       "src/core/connection/liveVoiceTriedCompatibility.test.ts",
       "src/core/connection/ownAppTokenHostCompatibility.test.ts",
