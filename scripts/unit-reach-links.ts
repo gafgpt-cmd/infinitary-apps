@@ -138,21 +138,6 @@ export const CONTRACT_DEPENDENCIES: ReadonlyArray<ContractDependency> = [
       path === "tests/helpers/reachTimings.json" || path === "tests/helpers/shardTimings.json",
     readers: ["tests/unit-repeats.test.ts"],
   },
-  // The split owners' rows, which only this file imports: the tests an edit to
-  // them selected while they lived here, some of which pin a selection they decide.
-  {
-    owns: (path) => path === "scripts/unit-reach-split-links.ts",
-    readers: [
-      "tests/android-lane-paths.test.ts",
-      "tests/release-tailscale-contract.test.ts",
-      "tests/release-workflows-alpha-cut.test.ts",
-      "tests/release-workflows-pr-checks.test.ts",
-      "tests/unit-reach.test.ts",
-      "tests/unit-repeats-pass.test.ts",
-      "tests/unit-repeats.test.ts",
-      "tests/wsl-evidence.test.ts",
-    ],
-  },
   // Tool-surface moves broke the first mate tests whose stand-ins answer these channels (INF-10458, INF-11301).
   {
     owns: (path) => path === "src/core/pi/appTools.ts" || path === "src/shared/crewActionsActions.ts",

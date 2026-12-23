@@ -3,6 +3,7 @@ import { basename, dirname, join, normalize, relative, resolve } from "node:path
 import ts from "typescript";
 import { CODE_FILE, unitFiles, VITEST_FILE } from "./unit-files.ts";
 import { CONTRACT_DEPENDENCIES } from "./unit-reach-links.ts";
+import { SPLIT_OWNERS } from "./unit-reach-split-links.ts";
 import { foldedPaths, HOLE, holeMatcher } from "./unit-reach-paths.ts";
 
 /**
@@ -29,6 +30,20 @@ export function servedText(path: string): boolean {
   return path.startsWith("resources/runbooks/") || path === "src/core/runbooks/fallback.generated.ts";
 }
 
+/** `changed` with the file each changed split owner came from (`SPLIT_OWNERS`). */
+export function withSplitOrigins(changed: readonly string[]): string[] {
+  const all = new Set(changed);
+  for (let grew = true; grew; ) {
+    grew = false;
+    for (const { owners, from } of SPLIT_OWNERS)
+      if (!all.has(from) && owners.some((owner) => all.has(owner))) {
+        all.add(from);
+        grew = true;
+      }
+  }
+  return [...all];
+}
+
 /**
  * Read the compiler aliases, including renderer UI imports; never build a closure.
  *
@@ -46,12 +61,13 @@ export function directUnitReach(
 ): string[] {
   if (changed.length === 0) return [];
   const changedSet = new Set(changed);
-  const subjects = new Set(changed.filter((file) => !VITEST_FILE.test(file)));
+  const read = withSplitOrigins(changed);
+  const subjects = new Set(read.filter((file) => !VITEST_FILE.test(file)));
   const matchesContract = (file: string) =>
     CONTRACT_DEPENDENCIES.some(
       ({ owns, readers, includeTests }) =>
         readers.includes(file) &&
-        (includeTests ? changed : [...subjects]).some((path) => owns(path, root, lockfilePatch)),
+        (includeTests ? read : [...subjects]).some((path) => owns(path, root, lockfilePatch)),
     );
   if (subjects.size === 0) {
     return files.filter((file) => !changedSet.has(file) && matchesContract(file)).sort();

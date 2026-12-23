@@ -7,6 +7,7 @@ import { REACH_TIMINGS_FILE, SHARD_TIMINGS_FILE } from "../scripts/shard-balance
 import { unitFiles } from "../scripts/unit-files.ts";
 import { directUnitReach, TWO_HOP_IMPORTER_CAP } from "../scripts/unit-reach.ts";
 import { PNPM_LOCKFILE } from "../scripts/unit-reach-links.ts";
+import { SPLIT_OWNERS } from "../scripts/unit-reach-split-links.ts";
 import { selectLinuxReach } from "../scripts/unit-repeats.ts";
 
 // INF-2394 measure 3: exercise the actual consumers that motivated local
@@ -528,6 +529,22 @@ describe("local direct unit reach", () => {
     const { run, elsewhere } = selectLinuxReach([owner], root);
     expect([...run, ...elsewhere.map(({ file }) => file)]).toEqual(expect.arrayContaining(readers));
     expect(directUnitReach(["src/shared/voice.ts"], [reader], root)).toEqual([]);
+  });
+
+  // INF-16913: a split owner's fixed list of its file's readers went out of step
+  // when a later change added a reader, as githubGateway.ts's 62nd did beside
+  // sentWrites.ts's 61, and held the batch that combined them. Each owner now
+  // selects every test an edit to its file selects, whoever reads that file.
+  it("selects for every split owner each test its file's own edit selects now", () => {
+    const files = unitFiles(root);
+    for (const { owners, from } of SPLIT_OWNERS) {
+      const readers = directUnitReach([from], files, root);
+      expect(readers.length, from).toBeGreaterThan(0);
+      for (const owner of owners)
+        expect(directUnitReach([owner], files, root), owner).toEqual(
+          expect.arrayContaining(readers),
+        );
+    }
   });
 
   // docs/testing.md, "What a task branch requests": the owners split out of TaskDeliveries
