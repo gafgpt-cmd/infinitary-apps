@@ -1767,4 +1767,9 @@ export const MIGRATIONS: readonly Migration[] = [
   // `ScheduleStore` is the only writer; no published view reads it. Dropping
   // the column reverses it.
   (db) => addColumn(db, "schedules", "event_read_yes", "TEXT"),
+  // The call's turn a spoken message was said in (docs/live-voice.md,
+  // "Turns"): null on every existing row, which reads as no turn, as a
+  // message saved before turns were kept. `AskStore` is the only writer; no
+  // published view reads it. Dropping the column reverses it.
+  (db) => addColumn(db, "captain_asks", "call_turn", "TEXT"),
 ];

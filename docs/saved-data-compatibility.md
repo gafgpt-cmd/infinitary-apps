@@ -1404,3 +1404,10 @@ A rule saved before it carries none: a watch on a read that asks then looks only
 A watch's cursor lives in the existing `schedules.event_cursor` text, so no migration adds it.
 An older build refuses the profile, because its migration history names a migration it does not know ("Before services start").
 Undoing the migration drops the column, which no published view reads, and removes its history row; each watch on a read that asks then waits for a new Turn on.
+
+## A spoken message's call turn
+
+A migration adds nullable `captain_asks.call_turn`, the key of the call's turn a spoken message was said in (`docs/live-voice.md`, "Turns").
+It is null on every message saved before it, which reads as a message with no turn, and `AskStore` is its only writer; no published view reads it.
+The conversation and the last turn carry it as an optional `callTurn`, which an older view drops.
+An older build refuses the profile at the existing startup boundary, because its migration history names a migration it does not know ("Before services start"); dropping the column reverses it.

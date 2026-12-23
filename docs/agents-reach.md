@@ -13,7 +13,7 @@ The nets are rules we wrote too, so they stay few and typed, and an explained mo
 Each is in one of two lists, with its way out: what an agent or a person does when work meets it, as the code works today.
 
 - `LIMITS` holds a limit that rests on a fact the app holds (`record`, which includes a product rule the captain chose and a document records), a fact outside the app (`outside fact`: a platform, a protocol, a file format, a provider), the person's consent (`consent`), or a physical limit of the process or the machine (`physical limit`: memory, disk, a message's size, the context window, screen room, a wait on something that may never answer).
-- `BASELINE` holds a limit that rests on a number the app made up: a verdict still in code.
+- `BASELINE`, in `scripts/limits-baseline.ts`, holds a limit that rests on a number the app made up: a verdict still in code.
 
 The words are the hold registry's (`src/shared/holds.ts`).
 What a limit rests on is a judgment its author and its reviewer make by the four questions, never the check.
