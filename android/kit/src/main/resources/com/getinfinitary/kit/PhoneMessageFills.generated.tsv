@@ -1108,6 +1108,7 @@ cardRevisionLineChanged	parts
 cardRevisionLineChoices		
 cardRevisionLineMoreSections	count	count
 cardRevisionLineNamed	name	
+cardRevisionLineNamedNumbered	name,number	number
 cardRevisionLinePreview		
 cardRevisionLineQuestion		
 cardRevisionLineQuiet	parts	

@@ -253,8 +253,14 @@ export class TaskTimeline {
                   }),
             };
           }
-          case "card-message":
-            return { entry, text: shownLineText(record.message) };
+          case "card-message": {
+            const said = record.message.said;
+            return {
+              entry,
+              ...(said ? { summarySaid: said, textSaid: said } : {}),
+              text: shownLineText(record.message),
+            };
+          }
           case "session-action":
             return { entry, text: record.action.text };
           case "session-observation": {

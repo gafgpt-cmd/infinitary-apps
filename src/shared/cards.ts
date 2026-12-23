@@ -25,6 +25,7 @@ import { deviceAbilitySchema } from "./deviceAbilities.ts";
 import { deviceMakeSchema } from "./deviceArrival.ts";
 import { cardEndedSchema } from "./endedCard.ts";
 import * as m from "./i18n/messages.generated.ts";
+import { saidSchema } from "./i18n/said.ts";
 import { pastCarriedSchema } from "./pastCarried.ts";
 import { putOffUntilSchema } from "./putOff.ts";
 import { reasoningSchema, reasoningWord } from "./reasoning.ts";
@@ -981,6 +982,12 @@ export const cardMessageSchema = z.strictObject({
   who: cardMessageWhoSchema,
   /** Prose only - no actions, no script, no figure (captain's Q4 B). */
   text: z.string(),
+  /**
+   * The fact the host's line was worded from, its `text` the fact's English
+   * (docs/i18n.md, "Saved facts"), such as a revision's line: a view that reads
+   * it words the line in its own language (`thread-line-said.md`).
+   */
+  said: saidSchema.optional(),
   at: z.number(),
   /**
    * On a captain's reply: the settings and answers the card sent with his

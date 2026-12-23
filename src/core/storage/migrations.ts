@@ -1761,4 +1761,9 @@ export const MIGRATIONS: readonly Migration[] = [
   // older version reads past it. Dropping the column reverses it.
   (db) => addColumn(db, "repos", "forge_account", "TEXT"),
   MERGE_RECEIPTS,
+  // The fact a card thread's line was worded from, beside its English
+  // (docs/i18n.md, "Saved facts"): null on every existing line, which reads
+  // its words as saved. `CardThreadStore` is the only writer; no published
+  // view reads it. Dropping the column reverses it.
+  (db) => addColumn(db, "card_messages", "said_json", "TEXT"),
 ];
