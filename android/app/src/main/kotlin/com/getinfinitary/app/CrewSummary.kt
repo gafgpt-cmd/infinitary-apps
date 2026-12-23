@@ -340,8 +340,7 @@ private fun ModelThenChange(content: @Composable () -> Unit) {
         val changeCell = parts.firstOrNull { it.layoutId == FooterPart.Change }
         val room = constraints.maxWidth
         fun upTo(width: Int) = if (constraints.hasBoundedWidth) Constraints(maxWidth = max(0, width)) else Constraints()
-        val kept = if (modelCell == null || changeCell == null) 0
-            else min(floor?.maxIntrinsicWidth(Constraints.Infinity) ?: 0, modelCell.maxIntrinsicWidth(Constraints.Infinity)) + gap
+        val kept = if (floor == null) 0 else min(0, gap)
         val change = changeCell?.measure(upTo(room - kept))
         val model = modelCell?.measure(upTo(if (change == null) room else room - change.width - gap))
         val between = if (model != null && change != null) gap else 0
