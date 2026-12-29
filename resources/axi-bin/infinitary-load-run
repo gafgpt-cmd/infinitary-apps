@@ -1,7 +1,8 @@
 #!/bin/bash
 # The native half of infinitary-load-axi. No program or environment crosses
 # the task channel: the admitted group execs the caller's original argv here.
-# Bash's job-control group works without a terminal on macOS and Linux.
+# On macOS and Linux the native supervisor starts the group in its own session
+# with no controlling terminal; Windows uses bash's job-control group.
 
 # Requests in a row whose connection was lost, and how many end the asking, a
 # waiting run's claims and a started run's receipt alike: about five minutes at
@@ -295,26 +296,45 @@ if [ -z "$group" ] && [ -z "${INFINITARY_LOAD_HOLD:-}" ]; then
   # The group's program waits for this answer (started_signal). The trap names
   # the group by $!, since it can run before the line that saves it as child.
   trap 'started=1; trapped=1; kill -WINCH "$!" 2>/dev/null' USR1
-  # Job control moves the child into its own group from both sides of the
-  # fork. On macOS the child's own move can lose that race and bash prints
-  # "child setpgid (N to N): Operation not permitted", though the parent's
-  # move made the group. So the child forks with error output on /dev/null,
-  # and the caller's waits on the first descriptor the caller left closed.
-  # A caller with error output closed has nothing to keep.
-  spare=
-  if true >&2; then
-    spare=3
-    while { true >&"$spare"; } 2>/dev/null; do spare=$((spare + 1)); done
-    eval "exec $spare>&2 2>/dev/null"
+  supervisor=
+  if [ ! -r "/proc/$$/winpid" ]; then
+    supervisor=${0%/*}/../load-bin/infinitary-load-supervisor
+    [ -x "$supervisor" ] || supervisor=${0%/*}/../../vendor/load-bin/infinitary-load-supervisor
+    [ -x "$supervisor" ] || supervisor=
   fi
-  set -m
-  "$BASH" "$0" _group "$$" "$spare" run --processors "$cpu" --memory-mib "$memory" -- "$@" <&0 &
-  child=$!
-  set +m
-  [ -z "$spare" ] || eval "exec 2>&$spare $spare>&-"
-  trap 'trapped=1; stopped=2; kill -INT -- -"$child" 2>/dev/null' INT
-  trap 'trapped=1; stopped=15; kill -TERM -- -"$child" 2>/dev/null' TERM
-  trap 'trapped=1; stopped=1; kill -HUP -- -"$child" 2>/dev/null' HUP
+  if [ -n "$supervisor" ]; then
+    # Start the waiting group in its own session (no controlling terminal, PGID == PID)
+    # and redirect tty stdin to /dev/null while keeping piped or file stdin intact, so
+    # a program touching a terminal never triggers SIGTTOU or SIGTTIN.
+    set +m
+    if [ -t 0 ]; then
+      "$supervisor" _session "$BASH" "$0" _group "$$" "" run --processors "$cpu" --memory-mib "$memory" -- "$@" </dev/null &
+    else
+      "$supervisor" _session "$BASH" "$0" _group "$$" "" run --processors "$cpu" --memory-mib "$memory" -- "$@" <&0 &
+    fi
+    child=$!
+  else
+    # Job control moves the child into its own group from both sides of the
+    # fork. On macOS the child's own move can lose that race and bash prints
+    # "child setpgid (N to N): Operation not permitted", though the parent's
+    # move made the group. So the child forks with error output on /dev/null,
+    # and the caller's waits on the first descriptor the caller left closed.
+    # A caller with error output closed has nothing to keep.
+    spare=
+    if true >&2; then
+      spare=3
+      while { true >&"$spare"; } 2>/dev/null; do spare=$((spare + 1)); done
+      eval "exec $spare>&2 2>/dev/null"
+    fi
+    set -m
+    "$BASH" "$0" _group "$$" "$spare" run --processors "$cpu" --memory-mib "$memory" -- "$@" <&0 &
+    child=$!
+    set +m
+    [ -z "$spare" ] || eval "exec 2>&$spare $spare>&-"
+  fi
+  trap 'trapped=1; stopped=2; kill -INT -- -"$child" 2>/dev/null || kill -INT "$child" 2>/dev/null' INT
+  trap 'trapped=1; stopped=15; kill -TERM -- -"$child" 2>/dev/null || kill -TERM "$child" 2>/dev/null' TERM
+  trap 'trapped=1; stopped=1; kill -HUP -- -"$child" 2>/dev/null || kill -HUP "$child" 2>/dev/null' HUP
   while :; do
     trapped=
     stopped=
