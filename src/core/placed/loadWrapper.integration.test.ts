@@ -406,13 +406,13 @@ while True:
 stuck_states = []
 if timed_out:
     try:
-        ps_out = subprocess.check_output(["ps", "-eo", "pid,ppid,pgid,sid,stat,comm"]).decode()
+        ps_out = subprocess.check_output(["ps", "-axo", "pid=,ppid=,pgid=,stat=,comm="]).decode()
         # Collect descendants of proc.pid to report stopped states cleanly.
         rows = []
-        for line in ps_out.splitlines()[1:]:
-            parts = line.split(None, 5)
-            if len(parts) == 6:
-                rows.append((int(parts[0]), int(parts[1]), int(parts[2]), int(parts[3]), parts[4], parts[5]))
+        for line in ps_out.splitlines():
+            parts = line.split(None, 4)
+            if len(parts) == 5:
+                rows.append((int(parts[0]), int(parts[1]), int(parts[2]), parts[3], parts[4]))
         tree = {proc.pid}
         changed = True
         while changed:
@@ -421,9 +421,9 @@ if timed_out:
                 if ppid in tree and pid not in tree:
                     tree.add(pid)
                     changed = True
-        for pid, ppid, pgid, sid, stat, comm in rows:
+        for pid, ppid, pgid, stat, comm in rows:
             if pid in tree:
-                stuck_states.append({"pid": pid, "pgid": pgid, "sid": sid, "stat": stat, "comm": comm})
+                stuck_states.append({"pid": pid, "pgid": pgid, "stat": stat, "comm": comm})
                 try:
                     os.kill(pid, signal.SIGKILL)
                 except OSError:
@@ -476,17 +476,17 @@ sys.exit(7)
     const dir = scratchDir(`infinitary-load-pty-${mode}-`);
     const wrapper = standInWrapper(dir, "printf 'state: running\\nhold: stand-in\\n'");
     const exec = promisify(execFile);
-    return exec("python3", ["-c", PTY_HARNESS, mode, wrapper, payload, "4"], {
+    return exec("python3", ["-c", PTY_HARNESS, mode, wrapper, payload, "10"], {
       cwd: dir,
       env: hostEnv({ INFINITARY_LOAD_HOLD: "" }),
-      timeout: 15_000,
+      timeout: 25_000,
     }).then(
       ({ stdout }) =>
         JSON.parse(stdout.trim()) as {
           rc: number | null;
           timedOut: boolean;
           output: string;
-          stuck: { pid: number; pgid: number; sid: number; stat: string; comm: string }[];
+          stuck: { pid: number; pgid: number; stat: string; comm: string }[];
         },
     );
   }

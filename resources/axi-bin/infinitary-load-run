@@ -303,15 +303,11 @@ if [ -z "$group" ] && [ -z "${INFINITARY_LOAD_HOLD:-}" ]; then
     [ -x "$supervisor" ] || supervisor=
   fi
   if [ -n "$supervisor" ]; then
-    # Start the waiting group in its own session (no controlling terminal, PGID == PID)
-    # and redirect tty stdin to /dev/null while keeping piped or file stdin intact, so
-    # a program touching a terminal never triggers SIGTTOU or SIGTTIN.
+    # Start the waiting group in its own session (no controlling terminal, PGID == PID);
+    # _session redirects tty stdin to /dev/null while keeping piped or file stdin intact,
+    # so a program touching a terminal never triggers SIGTTOU or SIGTTIN.
     set +m
-    if [ -t 0 ]; then
-      "$supervisor" _session "$BASH" "$0" _group "$$" "" run --processors "$cpu" --memory-mib "$memory" -- "$@" </dev/null &
-    else
-      "$supervisor" _session "$BASH" "$0" _group "$$" "" run --processors "$cpu" --memory-mib "$memory" -- "$@" <&0 &
-    fi
+    "$supervisor" _session "$BASH" "$0" _group "$$" "" run --processors "$cpu" --memory-mib "$memory" -- "$@" <&0 &
     child=$!
   else
     # Job control moves the child into its own group from both sides of the

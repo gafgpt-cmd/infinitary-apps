@@ -5,9 +5,11 @@ import { afterEach, describe, expect, it } from "vitest";
 import { scratchDir } from "../../../tests/helpers/scratchDirs";
 import type { TypedWake } from "../orchestrator/wakes";
 import { LoadLine } from "./loadLine";
+import type { Held } from "./loadRunCalls";
 import { type ProcessReading, processesFromPs } from "./processResources";
 import { QuietRun } from "./quietRun";
-import { nextQuietStretch, QUIET_CPU, type QuietStretch } from "./quietStretch";
+import { QUIET_CPU, WORKED_TOTAL_MS } from "./quietStretch";
+import { heldGroups, RunStretches } from "./runStretches";
 
 // INF-11418, the captain's "Least-held first and the stuck-run wake": a run that uses
 // almost no processor for 10 minutes while others wait wakes its crewmate with what it
@@ -368,18 +370,22 @@ describe("a quiet heavy run", () => {
   });
 
   /**
-   * Formal verification, bounded (every sequence of length 1..4 over 7 reading kinds = 2,800
-   * sequences on nextQuietStretch): across any sequence of readable process tables for a running
-   * heavy run, a run that has already worked or currently holds a living stopped process (in its
-   * own group or among its descendants) advances its quiet stretch while its average processor
-   * use stays at or below 5 percent, resets to zero whenever its average processor use rises
-   * above 5 percent, stays unmeasured when any process lacks processor time or the group is
-   * empty, and never marks an unstopped group that has never worked as quiet.
+   * Formal verification, bounded (every sequence of length 1..4 over 9 reading kinds = 7,380
+   * sequences on RunStretches with real process-table rows): across any sequence of readable
+   * process tables for a running heavy run, a run that has already worked (at least
+   * WORKED_TOTAL_MS on its first readable table or above QUIET_CPU between readings) or
+   * currently holds a living stopped process (in its own group or among its descendants)
+   * advances its quiet stretch while its average processor use stays at or below 5 percent,
+   * resets to zero whenever its average processor use rises above 5 percent, stays unmeasured
+   * when any process lacks processor time or the group is empty, and never marks an unstopped
+   * group that has never worked as quiet.
    */
   it("matches the quiet-stretch rule across every sequence of up to 4 reading kinds", () => {
     const KINDS = [
       "idle",
       "working",
+      "lightBurst",
+      "alreadyWorked",
       "stopped",
       "descendantStopped",
       "exitedStopped",
@@ -387,7 +393,19 @@ describe("a quiet heavy run", () => {
       "empty",
     ] as const;
     type Kind = (typeof KINDS)[number];
+    type HistorySample =
+      | { readable: false; at: number }
+      | { readable: true; at: number; cpuMs: number; livingStopped: boolean };
+
     const STEP_MS = 2_000;
+    const held: Held = {
+      id: "11111111-1111-4111-8111-111111111111",
+      taskId: "lab",
+      demand: { cpu: 1, memoryBytes: 2 * gib },
+      pid: 5102,
+      started: "linux:100",
+      state: "running",
+    };
     const baseRow: ProcessReading = {
       pid: 5102,
       parent: 5101,
@@ -396,6 +414,97 @@ describe("a quiet heavy run", () => {
       residentBytes: 4096,
       cpuMs: 30,
     };
+    // An unrelated stopped process in another process tree must never mark this run stopped.
+    const unrelatedStopped: ProcessReading = {
+      pid: 9001,
+      parent: 1,
+      group: 9001,
+      started: "linux:50",
+      residentBytes: 4096,
+      cpuMs: 500,
+      stopped: true,
+    };
+    const childGroupWrapper: ProcessReading = {
+      pid: 5103,
+      parent: 5102,
+      group: 5103,
+      started: "linux:101",
+      residentBytes: 4096,
+      cpuMs: 10,
+    };
+    const childGroupStopped: ProcessReading = {
+      pid: 5104,
+      parent: 5103,
+      group: 5103,
+      started: "linux:102",
+      residentBytes: 4096,
+      cpuMs: 0,
+      stopped: true,
+    };
+    const exitedInGroup: ProcessReading = {
+      pid: 5105,
+      parent: 5102,
+      group: 5102,
+      started: "linux:103",
+      residentBytes: 0,
+      cpuMs: 0,
+      exited: true,
+      stopped: true,
+    };
+    const exitedDescendant: ProcessReading = {
+      pid: 5106,
+      parent: 5102,
+      group: 5106,
+      started: "linux:104",
+      residentBytes: 0,
+      cpuMs: 0,
+      exited: true,
+      stopped: true,
+    };
+
+    // Declarative specification over the full reading history, derived directly from the rule.
+    function expectedQuietMs(history: readonly HistorySample[]): number | undefined {
+      let suffixStart = history.length;
+      while (suffixStart > 0 && history[suffixStart - 1]?.readable) suffixStart--;
+      const suffix = history
+        .slice(suffixStart)
+        .filter((s): s is Extract<HistorySample, { readable: true }> => s.readable);
+      const first = suffix[0];
+      const latest = suffix[suffix.length - 1];
+      if (!first || !latest) return undefined;
+
+      let firstWorked = first.cpuMs >= WORKED_TOTAL_MS ? 0 : -1;
+      if (firstWorked === -1) {
+        for (let i = 1; i < suffix.length; i++) {
+          const prev = suffix[i - 1];
+          const cur = suffix[i];
+          if (prev && cur && cur.cpuMs - prev.cpuMs > QUIET_CPU * (cur.at - prev.at)) {
+            firstWorked = i;
+            break;
+          }
+        }
+      }
+
+      if (firstWorked !== -1) {
+        let stretchStart = firstWorked;
+        for (let i = firstWorked + 1; i < suffix.length; i++) {
+          const origin = suffix[stretchStart];
+          const cur = suffix[i];
+          if (origin && cur && cur.cpuMs - origin.cpuMs > QUIET_CPU * (cur.at - origin.at)) {
+            stretchStart = i;
+          }
+        }
+        const origin = suffix[stretchStart];
+        return origin ? Math.floor(latest.at - origin.at) : undefined;
+      }
+
+      if (!latest.livingStopped) return undefined;
+      let stoppedStart = suffix.length - 1;
+      while (stoppedStart > 0 && suffix[stoppedStart - 1]?.livingStopped) stoppedStart--;
+      const origin = suffix[stoppedStart];
+      return origin ? Math.floor(latest.at - origin.at) : undefined;
+    }
+
     const sequences: Kind[][] = [];
     const build = (prefix: Kind[], length: number) => {
       if (prefix.length === length) {
@@ -405,119 +514,48 @@ describe("a quiet heavy run", () => {
       for (const kind of KINDS) build([...prefix, kind], length);
     };
     for (let length = 1; length <= 4; length++) build([], length);
-    expect(sequences).toHaveLength(7 + 49 + 343 + 2401);
+    expect(sequences).toHaveLength(9 + 81 + 729 + 6561);
 
     for (const seq of sequences) {
-      let actual: QuietStretch | undefined;
-      let expected:
-        | {
-            since: number;
-            spentMs: number;
-            worked: boolean;
-            stopped: boolean;
-            lastCpu: number;
-            lastAt: number;
-          }
-        | undefined;
+      const stretches = new RunStretches();
+      const history: HistorySample[] = [];
       let cpuMs = 30;
       let at = 0;
       for (const kind of seq) {
         at += STEP_MS;
         if (kind === "working") cpuMs += 1_000;
-        const rows: ProcessReading[] =
-          kind === "empty"
-            ? []
-            : kind === "unreadable"
-              ? [{ ...baseRow, cpuMs: undefined }]
-              : kind === "stopped"
-                ? [{ ...baseRow, cpuMs, stopped: true }]
-                : kind === "exitedStopped"
-                  ? [{ ...baseRow, cpuMs, exited: true, stopped: true }]
-                  : [{ ...baseRow, cpuMs }];
-        const hasStopped = kind === "descendantStopped";
-        actual = nextQuietStretch(actual, rows, at, hasStopped);
+        else if (kind === "lightBurst") cpuMs += 150;
+        else if (kind === "alreadyWorked") cpuMs = Math.max(cpuMs, WORKED_TOTAL_MS);
 
-        // Independent oracle derived directly from the stated rule.
+        const processes: ProcessReading[] =
+          kind === "empty"
+            ? [unrelatedStopped]
+            : kind === "unreadable"
+              ? [unrelatedStopped, { ...baseRow, cpuMs: undefined }]
+              : kind === "stopped"
+                ? [unrelatedStopped, { ...baseRow, cpuMs, stopped: true }]
+                : kind === "descendantStopped"
+                  ? [unrelatedStopped, { ...baseRow, cpuMs }, childGroupWrapper, childGroupStopped]
+                  : kind === "exitedStopped"
+                    ? [unrelatedStopped, { ...baseRow, cpuMs }, exitedInGroup, exitedDescendant]
+                    : [unrelatedStopped, { ...baseRow, cpuMs }];
+
+        stretches.readQuiet([held], heldGroups([held], processes), at, processes);
+
         if (kind === "empty" || kind === "unreadable") {
-          expected = undefined;
+          history.push({ readable: false, at });
         } else {
-          const livingStopped = kind === "stopped" || kind === "descendantStopped";
-          if (!expected) {
-            expected = {
-              since: at,
-              spentMs: 0,
-              worked: false,
-              stopped: livingStopped,
-              lastCpu: cpuMs,
-              lastAt: at,
-            };
-          } else {
-            const delta = Math.max(0, cpuMs - expected.lastCpu);
-            if (!expected.worked) {
-              const worked = delta > QUIET_CPU * (at - expected.lastAt);
-              if (worked || !expected.stopped || !livingStopped) {
-                expected = {
-                  since: at,
-                  spentMs: 0,
-                  worked,
-                  stopped: livingStopped,
-                  lastCpu: cpuMs,
-                  lastAt: at,
-                };
-              } else {
-                const totalSpent = expected.spentMs + delta;
-                const stillQuiet = totalSpent <= QUIET_CPU * (at - expected.since);
-                expected = stillQuiet
-                  ? {
-                      since: expected.since,
-                      spentMs: totalSpent,
-                      worked: false,
-                      stopped: true,
-                      lastCpu: cpuMs,
-                      lastAt: at,
-                    }
-                  : {
-                      since: at,
-                      spentMs: 0,
-                      worked: false,
-                      stopped: true,
-                      lastCpu: cpuMs,
-                      lastAt: at,
-                    };
-              }
-            } else {
-              const totalSpent = expected.spentMs + delta;
-              const stillQuiet = totalSpent <= QUIET_CPU * (at - expected.since);
-              expected = stillQuiet
-                ? {
-                    since: expected.since,
-                    spentMs: totalSpent,
-                    worked: true,
-                    stopped: livingStopped,
-                    lastCpu: cpuMs,
-                    lastAt: at,
-                  }
-                : {
-                    since: at,
-                    spentMs: 0,
-                    worked: true,
-                    stopped: livingStopped,
-                    lastCpu: cpuMs,
-                    lastAt: at,
-                  };
-            }
-          }
+          history.push({
+            readable: true,
+            at,
+            cpuMs,
+            livingStopped: kind === "stopped" || kind === "descendantStopped",
+          });
         }
 
-        const actualQuiet =
-          actual && (actual.worked || actual.stopped)
-            ? Math.floor(actual.at - actual.since)
-            : undefined;
-        const expectedQuiet =
-          expected && (expected.worked || expected.stopped)
-            ? Math.floor(at - expected.since)
-            : undefined;
-        expect(actualQuiet, `sequence ${seq.join(" -> ")} at ${at}`).toBe(expectedQuiet);
+        expect(stretches.of(held).quietMs, `sequence ${seq.join(" -> ")} at ${at}`).toBe(
+          expectedQuietMs(history),
+        );
       }
     }
   });

@@ -1,6 +1,8 @@
 /* The native half of the approved INF-2228 launch receipt. No argv or environment
- * leaves this process tree. A shell asynchronous payload would inherit ignored
- * SIGINT; fork/exec preserves the caller's dispositions instead. No new group. */
+ * leaves this process tree. In payload mode it forks without creating a new group
+ * so the payload inherits the caller's SIGINT disposition rather than bash's
+ * ignored disposition for asynchronous jobs; in _session mode it calls setsid()
+ * so the waiting wrapper leads a new session with no controlling terminal. */
 #include <errno.h>
 #include <fcntl.h>
 #include <signal.h>
