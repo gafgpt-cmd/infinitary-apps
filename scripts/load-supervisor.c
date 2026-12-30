@@ -29,15 +29,16 @@ int main(int argc, char **argv) {
    * is never suspended by SIGTTIN or SIGTTOU when touching a terminal (#2887).
    * supervisor _session PROGRAM [ARG...] */
   if (argc >= 3 && strcmp(argv[1], "_session") == 0) {
+    /* Bash without job control ignores SIGINT and SIGQUIT in asynchronous
+     * children; restore default handling before setsid() creates the new
+     * process group so an interrupt sent to -child right after setsid() is
+     * never ignored. */
+    signal(SIGINT, SIG_DFL);
+    signal(SIGQUIT, SIG_DFL);
     if (setsid() < 0) {
       perror("setsid");
       return 1;
     }
-    /* Bash without job control ignores SIGINT and SIGQUIT in asynchronous
-     * children; the new session has no controlling terminal, so restore default
-     * handling before execing the waiting wrapper. */
-    signal(SIGINT, SIG_DFL);
-    signal(SIGQUIT, SIG_DFL);
     if (isatty(STDIN_FILENO)) {
       int null_fd = open("/dev/null", O_RDONLY);
       if (null_fd < 0) {

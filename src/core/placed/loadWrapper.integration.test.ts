@@ -1,6 +1,6 @@
 import { execFile, spawn } from "node:child_process";
 import { once } from "node:events";
-import { cpSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { cpSync, existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { isDeepStrictEqual, promisify } from "node:util";
 import { beforeAll, describe, expect, it, vi } from "vitest";
@@ -35,17 +35,18 @@ function standInWrapper(dir: string, claim: string): string {
 }
 
 /**
- * INF-10643: job control moves the wrapper's waiting child into a group of its own from both
- * sides of the fork, and on macOS the child's side can lose that race, about one run in 75 on
- * a Mac mini, so bash printed "child setpgid (N to N): Operation not permitted" on the caller's
- * error output. Fixture: the real wrapper and native supervisor, behind a launcher stand-in
- * that admits every claim at once, since the race is in the fork before any claim. At that
- * rate 400 runs let the old fork pass about once in 190 runs of this test on a Mac.
- * The program ends at once, so a run whose started signal is still pending as bash reaps it,
- * which would end 255 or 127 (INF-10840), fails here too.
+ * INF-10643: before `_session` moved POSIX launches into `infinitary-load-supervisor` (#2887),
+ * bash job control moved the waiting child into a group of its own from both sides of the fork,
+ * and on macOS the child's side could lose that race (about one run in 75 on a Mac mini) and
+ * print "child setpgid (N to N): Operation not permitted" on the caller's error output; job
+ * control now remains only for Windows or when the native supervisor is absent.
+ * Fixture: the real wrapper and native supervisor, behind a launcher stand-in that admits every
+ * claim at once, run 400 times in parallel to guard session launch, descriptor inheritance,
+ * clean error output, and quick-exit status preservation (INF-10840, where a pending started
+ * signal as bash reaps a quick run ended 255 or 127).
  * Failure: any run whose error output is not the program's own, whose program loses the
- * caller's descriptor 3 or gains the wrapper's spare descriptor 4, or whose exit status is not
- * the program's own 0.
+ * caller's descriptor 3 or gains an extra descriptor 4, or whose exit status is not the
+ * program's own 0.
  */
 describe("the load wrapper's fork into a group of its own", () => {
   it("leaves the caller's error output and descriptors to the program, run after run", async () => {
@@ -545,5 +546,72 @@ sys.exit(p.returncode)
     expect(res.timedOut, `hung with stuck processes: ${JSON.stringify(res.stuck)}`).toBe(false);
     expect(res.rc).toBe(0);
     expect(res.output).toContain("SUB_OK");
+  });
+
+  // Issue #2887: without job control, bash starts the asynchronous child with SIGINT ignored,
+  // so an interrupt arriving before `_session` calls setsid() would be lost if the outer wrapper
+  // forwarded SIGINT to the child alone. Fixture: a single-process perl shim preserving SIG_IGN
+  // for 1.5 s before execing the real supervisor. Failure: the interrupt is dropped and the
+  // payload runs, or the run ends with any status/message other than 130 / INT while waiting.
+  it("keeps a SIGINT that arrives before the native supervisor creates its session", async () => {
+    const dir = scratchDir("infinitary-load-slow-sup-");
+    const wrapper = standInWrapper(dir, "printf 'state: running\\nhold: stand-in\\n'");
+    const supervisor = join(dir, "resources/load-bin/infinitary-load-supervisor");
+    const realSupervisor = `${supervisor}.real`;
+    renameSync(supervisor, realSupervisor);
+    writeFileSync(
+      supervisor,
+      [
+        "#!/usr/bin/env perl",
+        "use strict;",
+        "use warnings;",
+        'open my $f, ">", $ENV{STAND_IN_SUP_STARTED} or die "open: $!";',
+        "close $f;",
+        "select undef, undef, undef, 1.5;",
+        'exec $ENV{STAND_IN_REAL_SUPERVISOR}, @ARGV or die "exec: $!";',
+        "",
+      ].join("\n"),
+      { mode: 0o755 },
+    );
+    const marks = {
+      STAND_IN_SUP_STARTED: join(dir, "sup-started"),
+      STAND_IN_REAL_SUPERVISOR: realSupervisor,
+      STAND_IN_STARTED: join(dir, "payload-started"),
+    };
+    const child = spawn(
+      "/bin/bash",
+      [
+        wrapper,
+        ...["run", "--processors", "1", "--memory-mib", "64", "--", "/bin/sh", "-c"],
+        ': > "$STAND_IN_STARTED"; exit 7',
+      ],
+      { cwd: dir, env: hostEnv({ INFINITARY_LOAD_HOLD: "", ...marks }), stdio: "pipe" },
+    );
+    let errors = "";
+    child.stderr.on("data", (chunk) => {
+      errors += chunk;
+    });
+    const ended = once(child, "exit").then(([code]) => code as number | null);
+    const pid = child.pid;
+    if (pid === undefined) throw new Error("the wrapper did not start");
+    let finished = false;
+    try {
+      await vi.waitFor(() => expect(existsSync(marks.STAND_IN_SUP_STARTED)).toBe(true), {
+        timeout: 10_000,
+      });
+      process.kill(pid, "SIGINT");
+      const code = await ended;
+      finished = true;
+      expect(code).toBe(130);
+      expect(existsSync(marks.STAND_IN_STARTED)).toBe(false);
+      expect(errors).toBe(
+        "ended: signal INT from outside the program ended this run while it waited in line; its program never started\n",
+      );
+    } finally {
+      if (!finished) {
+        child.kill("SIGTERM");
+        await ended;
+      }
+    }
   });
 });

@@ -177,9 +177,11 @@ group=
 # ends the run is said as coming before or after that. A signal leaves nothing
 # on disk when a wrapper is killed outright, as a temporary file would.
 outerWrapper=
-# It also starts this child with error output on /dev/null and the caller's
-# on a spare descriptor, named next; the child takes it back before it can
-# print anything, and closes the spare as the caller had it.
+# On the fallback path (Windows or when the native supervisor is absent), it
+# also starts this child with error output on /dev/null and the caller's on a
+# spare descriptor, named next; the child takes it back before it can print
+# anything, and closes the spare as the caller had it. When started through
+# infinitary-load-supervisor _session, that argument is empty.
 if [ "${1:-}" = _group ]; then
   group=1
   outerWrapper=${2:-}
@@ -328,9 +330,13 @@ if [ -z "$group" ] && [ -z "${INFINITARY_LOAD_HOLD:-}" ]; then
     set +m
     [ -z "$spare" ] || eval "exec 2>&$spare $spare>&-"
   fi
-  trap 'trapped=1; stopped=2; kill -INT -- -"$child" 2>/dev/null || kill -INT "$child" 2>/dev/null' INT
-  trap 'trapped=1; stopped=15; kill -TERM -- -"$child" 2>/dev/null || kill -TERM "$child" 2>/dev/null' TERM
-  trap 'trapped=1; stopped=1; kill -HUP -- -"$child" 2>/dev/null || kill -HUP "$child" 2>/dev/null' HUP
+  # Without job control, bash starts the asynchronous child with SIGINT ignored.
+  # Before _session calls setsid(), no -$child process group exists yet, so fall
+  # back to TERM (never ignored) and report the resulting 143 as 130 (INT).
+  int_term=
+  trap 'trapped=1; stopped=2; if ! kill -INT -- -"$child" 2>/dev/null; then int_term=1; kill -TERM -- -"$child" 2>/dev/null || kill -TERM "$child" 2>/dev/null; fi' INT
+  trap 'trapped=1; stopped=15; int_term=; kill -TERM -- -"$child" 2>/dev/null || kill -TERM "$child" 2>/dev/null' TERM
+  trap 'trapped=1; stopped=1; int_term=; kill -HUP -- -"$child" 2>/dev/null || kill -HUP "$child" 2>/dev/null' HUP
   while :; do
     trapped=
     stopped=
@@ -352,6 +358,9 @@ if [ -z "$group" ] && [ -z "${INFINITARY_LOAD_HOLD:-}" ]; then
         wait "$child"
         code=$?
       fi
+    fi
+    if [ -n "$int_term" ] && [ "$code" -eq 143 ]; then
+      code=130
     fi
     # A signal that ends a run, from this task's cancel or any other program,
     # is said once, so a crewmate never reads it as its program failing.
