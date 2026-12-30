@@ -26,7 +26,7 @@ The launcher runs `resources/axi-bin/infinitary-load-run` in `/bin/bash` where t
 The bare listing reads commands and folders through that wrapper in the same bash, and with no bash it answers with the app's listing alone, without commands and folders.
 The launcher starts its waiting child in a native process group before asking, and the app verifies that group's live process identity.
 On a Mac and Linux,
-`infinitary-load-supervisor _session` calls `setsid` so the waiting child leads a new session and process group with no controlling terminal (keeping its parent and restoring default `SIGINT` and `SIGQUIT` handling),
+`infinitary-load-supervisor _session` restores default `SIGINT` and `SIGQUIT` handling before calling `setsid` so the waiting child leads a new session and process group with no controlling terminal (keeping its parent),
 and redirects standard input to `/dev/null` when standard input is a terminal while leaving piped or file input untouched.
 That keeps programs touching a terminal (such as `tcsetattr`,
 `readline`,
@@ -1092,7 +1092,8 @@ the caller's error output and descriptors kept run after run,
 the program starting only once the outer wrapper took the started signal,
 a run ended by `pkill` with a hangup,
 interrupt or termination signal while the outer wrapper gets no processor time (Linux only) ending with that signal's status and its `ended:` line,
-and a program that catches one of them keeping its own status,
+a program that catches one of them keeping its own status,
+a `SIGINT` arriving before the native supervisor calls `setsid` ending the run with status 130 and its `ended:` line without starting the program,
 and running a program that touches its terminal (`tcsetattr`,
 `readline`,
 `/dev/tty`,
