@@ -74,7 +74,7 @@ export function withPresentationReads<T>(db: AppDatabase, run: () => T): T {
   }
 }
 
-/** A store's private database input, only while projecting live rows. */
+/** A store's private database input, kept from one pass to the next; read through outside one. */
 export function presentationRead<T, S extends Source>(
   db: AppDatabase,
   source: S,

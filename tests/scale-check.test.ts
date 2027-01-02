@@ -98,6 +98,9 @@ const REVIEW_PAIRS = { small: 2, large: 8 };
 /** Closed tasks seeded per transaction; see addClosedHistory. */
 const SEED_BATCH = 200;
 
+/** Put-offs kept on one queued task in this many, so they grow with live work. */
+const PUT_OFF_EVERY = 10;
+
 /**
  * #3450's shape: a part the captain stopped under an open parent, whose
  * closed sibling parts grow with closed history, and closed work that links
@@ -344,6 +347,17 @@ async function sample(large: boolean, closed: number) {
         }
       }),
     );
+  }
+  for (let index = 0; index < queued; index += PUT_OFF_EVERY) {
+    const cardId = `put-off-queued-${index}`;
+    cardStore.upsert(card(cardId, `queued-${index}`, `Queued work ${index} has a question`));
+    cardStore.resolve(cardId, "later");
+    cardStore.keepPutOff(cardId, {
+      action: "later",
+      until: { kind: "word" },
+      at: Date.now(),
+      task: `queued-${index}`,
+    });
   }
   // The open messages: each chain's work is a running task, and the
   // messages after a chain's first join it.
