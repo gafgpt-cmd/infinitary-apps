@@ -15,7 +15,7 @@ type Inputs = {
   inbox: "emptyWindow" | "outage" | "stuck";
   cards: "putOff" | "awaiting";
   task_events: "reportWait";
-  task_links: "incoming";
+  task_links: "incoming" | "incomingBlocks";
   tasks: "children";
 };
 type Reads = Map<Inputs[Source], unknown>;
