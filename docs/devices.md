@@ -517,6 +517,7 @@ The bundle is the installed app this runs from (`appBundleOf`): a Mac's `.app`, 
 
 The captain may add a Mac, or a Linux computer with an x64 or ARM64 chip, by the address the captain reaches it at with SSH, such as `sam@mini.local` (design skill `components/devices/AddAMac`, "By its address").
 It is the way Settings -> Devices and the first mate lead with, since this computer then keeps the other one updated and reaches it by itself, with no visit there after setup.
+A computer that runs its work from Infinitary's Arch package is the exception: the person updates that package there (below, "The Arch package").
 A Mac home or a Linux home then sets it up over SSH - a Mac's Remote Login, a Linux computer's SSH server - with the captain's own SSH key, and nothing needs to be open on it.
 The look there asks the other computer's system first, and that system's adapter sets it up (`FarSystem`, `src/core/devices/farSystems.ts`): a Mac exactly as before, and a Linux computer the same steps in its own folders.
 Its work may be in either spelling's data folder of the Infinitary rename, so the look reads the grant, and the removal and the controller start the copy kept there, from the first folder that holds one, Infinitary's first, and never from a folder that moved (`farFolderArgs`; `docs/helper.md`, "Under the other name").
@@ -887,7 +888,8 @@ It is tried once per gap while this Mac runs, never again for a reconnect on the
 Every computer this Mac can update with nothing asked of the captain is updated this way (`deviceUpdatesItself`, `src/shared/deviceUpdateNudge.ts`), whether over the connection or over Remote Login with the captain's own SSH key.
 It never takes a joined Ubuntu package worker's package route (below, "Updating"): that route is the captain's click alone.
 So a joined Linux computer whose hello says it keeps no copy of its own (`systemPackage`), and an older joined Linux computer whose hello predates saying so either way (`systemPackage: "maybe"`), are never updated by itself: each gets the card at once, with nothing saved or asked there.
-A Linux computer added by its address is updated by itself over Remote Login as before.
+A Linux computer added by its address is updated by itself over Remote Login as before,
+except one that runs its work from Infinitary's Arch package: that update is refused with the line to run there, which the card shows (above, "The Arch package").
 A joined Ubuntu or Fedora package computer whose account may run its package's own updater with no password (`docs/linux-packages.md`, "Updates with no password") says neither `systemPackage` nor `canKeepCopy` in its hello (`HomeLink`'s `updatesItself`), so it is updated by itself over the connection like any computer that keeps its own copy: its update order runs `sudo -n` with that updater and this Mac's own version, which this Mac's welcome names (`appVersion`, a run from source's included), on that version's channel, and answers `{ restarts }` as a kept copy's update does (`src/core/helper/packageSelfUpdate.ts`).
 So it only catches up with this Mac, which itself updates only on the captain's click, and never installs a version of its own choosing.
 The updater installs that version from its own published release files even once a newer one is published, so a computer that missed this Mac's update catches up to it; a version the release source does not publish is refused with what the updater said, and the computer gets the card.
